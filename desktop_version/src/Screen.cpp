@@ -27,7 +27,11 @@ void ScreenSettings_default(struct ScreenSettings* _this)
     _this->windowHeight = SCREEN_HEIGHT_PIXELS * 2;
     _this->fullscreen = false;
     _this->useVsync = true; // Now that uncapped is the default...
+#ifdef SDL_PLATFORM_ANDROID
+    _this->scalingMode = SCALING_LETTERBOX;
+#else
     _this->scalingMode = SCALING_INTEGER;
+#endif
     _this->linearFilter = false;
     _this->badSignal = false;
 }

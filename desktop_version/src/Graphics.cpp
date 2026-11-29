@@ -20,6 +20,7 @@
 #include "RoomnameTranslator.h"
 #include "Screen.h"
 #include "Script.h"
+#include "TouchControls.h"
 #include "UtilityClass.h"
 #include "VFormat.h"
 #include "Vlogging.h"
@@ -3569,6 +3570,8 @@ void Graphics::screenshake(void)
     get_stretch_info(&rect);
 
     copy_texture(tempShakeTexture, NULL, &rect, 0, NULL, flipmode ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE);
+
+    TOUCH_render(gameScreen.m_renderer);
 }
 
 void Graphics::updatescreenshake(void)
@@ -3587,6 +3590,10 @@ void Graphics::get_stretch_info(SDL_FRect* rect)
     int width;
     int height;
     gameScreen.GetScreenSize(&width, &height);
+
+    /* Leave room on both sides for the touch buttons */
+    const int touch_bar = TOUCH_min_bar_width(width, height);
+    width -= 2 * touch_bar;
 
     switch (gameScreen.scalingMode)
     {
@@ -3630,6 +3637,8 @@ void Graphics::get_stretch_info(SDL_FRect* rect)
         rect->h = height;
     }
 
+    rect->x += touch_bar;
+
     // In case anything accidentally set the width/height to 0, we'll clamp it to avoid crashing from a division by 0
     rect->w = SDL_max(1, rect->w);
     rect->h = SDL_max(1, rect->h);
@@ -3656,6 +3665,8 @@ void Graphics::render(void)
     ime_set_rect(&stretch_info);
 
     copy_texture(gameTexture, NULL, &stretch_info, 0, NULL, flipmode ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE);
+
+    TOUCH_render(gameScreen.m_renderer);
 }
 
 void Graphics::renderwithscreeneffects(void)

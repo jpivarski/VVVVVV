@@ -16,7 +16,8 @@ android {
         targetSdkVersion 34
         versionCode 20005000
         versionName "2.5"
-        applicationId "air.com.distractionware.vvvvvvmobile"
+        // Separate ID from the Play Store app, so the two never clash
+        applicationId "com.distractionware.vvvvvv.sideload"
         externalNativeBuild {
             cmake {
                 arguments "-DANDROID_STL=c++_shared"
@@ -28,6 +29,8 @@ android {
     }
     buildTypes {
         release {
+            // Personal sideload build: sign with the local debug key
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -69,6 +72,10 @@ android {
     splits {
         abi {
             enable true
+            // Modern phones are 64-bit ARM; the emulator on a PC is x86_64
+            reset()
+            include 'arm64-v8a', 'x86_64'
+            universalApk false
         }
     }
 

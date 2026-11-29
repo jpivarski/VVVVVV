@@ -25,6 +25,7 @@
 #include "RoomnameTranslator.h"
 #include "Screen.h"
 #include "Script.h"
+#include "TouchControls.h"
 #include "UtilityClass.h"
 #include "VFormat.h"
 
@@ -1963,7 +1964,11 @@ void titlerender(void)
             vformat_button(ActionSet_Menu, Action_Menu_Accept)
         );
         font::print_wrap(PR_CEN, -1, 175, buffer, tr, tg, tb);
-        if (BUTTONGLYPHS_keyboard_is_active())
+        if (TOUCH_enabled())
+        {
+            font::print_wrap(PR_CEN, -1, 195, "ACTION = FLIP button", int(tr*0.5f), int(tg*0.5f), int(tb*0.5f));
+        }
+        else if (BUTTONGLYPHS_keyboard_is_active())
         {
             font::print_wrap(PR_CEN, -1, 195, loc::gettext("ACTION = Space, Z, or V"), int(tr*0.5f), int(tg*0.5f), int(tb*0.5f));
         }

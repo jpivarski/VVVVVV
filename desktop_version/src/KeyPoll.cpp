@@ -17,6 +17,7 @@
 #include "LocalizationStorage.h"
 #include "Music.h"
 #include "Screen.h"
+#include "TouchControls.h"
 #include "UTF8.h"
 #include "UtilityClass.h"
 #include "Vlogging.h"
@@ -226,14 +227,39 @@ void KeyPoll::Poll(void)
     bool should_recompute_textboxes = false;
     bool active_input_device_changed = false;
     bool keyboard_was_active = BUTTONGLYPHS_keyboard_is_active();
+    TOUCH_new_frame();
+
+    /* Android sends back-button down and up at the same moment, so hold
+     * Escape for one poll after a back press and release it here */
+    static bool back_latched = false;
+    if (back_latched)
+    {
+        keymap[SDLK_ESCAPE] = false;
+        back_latched = false;
+    }
+
     while (SDL_PollEvent(&evt))
     {
+        if (TOUCH_handle_event(&evt))
+        {
+            /* Show "ACTION"/"ENTER"/"ESC" prompts, matching the touch buttons */
+            BUTTONGLYPHS_keyboard_set_active(true);
+            continue;
+        }
+
         switch (evt.type)
         {
         /* Keyboard Input */
         case SDL_EVENT_KEY_DOWN:
         {
             keymap[evt.key.key] = true;
+
+            if (evt.key.key == SDLK_AC_BACK)
+            {
+                /* Android back button/gesture acts as Escape */
+                keymap[SDLK_ESCAPE] = true;
+                back_latched = true;
+            }
 
             if (evt.key.key == SDLK_BACKSPACE)
             {
@@ -580,7 +606,7 @@ void KeyPoll::Poll(void)
 
 bool KeyPoll::isDown(SDL_Keycode key)
 {
-    return keymap[key];
+    return keymap[key] || TOUCH_key_down(key);
 }
 
 bool KeyPoll::isDown(std::vector<SDL_GamepadButton> buttons)

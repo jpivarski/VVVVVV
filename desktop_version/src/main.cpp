@@ -35,6 +35,7 @@
 #include "RenderFixed.h"
 #include "Screen.h"
 #include "Script.h"
+#include "TouchControls.h"
 #include "UtilityClass.h"
 #include "Vlogging.h"
 
@@ -326,6 +327,30 @@ static enum LoopCode loop_run_active_funcs(void)
     return Loop_stop;
 }
 
+static SDL_ThreadID main_thread_id;
+
+/* Event watchers run as the event is sent. On Android, SDL sends the
+ * background events on the game thread right before it blocks the game
+ * loop, so this is our last chance to save before the app may be killed. */
+static bool SDLCALL on_app_event(void* userdata, SDL_Event* evt)
+{
+    (void) userdata;
+    if (evt->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+    {
+        if (SDL_GetCurrentThreadID() != main_thread_id)
+        {
+            vlog_warn("Background event on another thread; not autosaving");
+        }
+        else if (game.gamestate == GAMEMODE && !script.running)
+        {
+            vlog_info("Entering background, autosaving");
+            /* Same as touching a checkpoint (respawn at the last one) */
+            game.checkpoint_save();
+        }
+    }
+    return true;
+}
+
 static enum LoopCode loop_begin(void);
 static enum LoopCode loop_end(void);
 
@@ -599,6 +624,17 @@ int main(int argc, char *argv[])
     SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "1", SDL_HINT_OVERRIDE);
     SDL_SetHintWithPriority(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight", SDL_HINT_OVERRIDE);
 
+    TOUCH_init();
+    if (TOUCH_enabled())
+    {
+        /* Touches are handled by the on-screen buttons, not as mouse clicks */
+        SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    }
+#ifdef SDL_PLATFORM_ANDROID
+    /* Let the back button/gesture reach the game (as Escape) instead of closing it */
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
+
     if(!FILESYSTEM_init(argv[0], baseDir, assetsPath, langDir, fontsDir))
     {
         vlog_error("Unable to initialize filesystem!");
@@ -612,6 +648,8 @@ int main(int argc, char *argv[])
         SDL_INIT_JOYSTICK |
         SDL_INIT_GAMEPAD
     );
+    main_thread_id = SDL_GetCurrentThreadID();
+    SDL_AddEventWatch(on_app_event, NULL);
     if (SDL_TextInputActive(gameScreen.m_window) == true)
     {
         SDL_StopTextInput(gameScreen.m_window);
@@ -679,6 +717,11 @@ int main(int argc, char *argv[])
     }
 
     BUTTONGLYPHS_init();
+    if (TOUCH_enabled())
+    {
+        /* Prompts say ACTION/ENTER/ESC, matching the touch buttons */
+        BUTTONGLYPHS_keyboard_set_active(true);
+    }
     font::load_main();
     font::bidi_init();
 
