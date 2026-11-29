@@ -4,6 +4,7 @@
 
 #include "Game.h"
 #include "Localization.h"
+#include "TouchControls.h"
 #include "UTF8.h"
 
 extern "C"
@@ -178,6 +179,14 @@ bool BUTTONGLYPHS_keyboard_is_available(void)
     /* Returns true if it makes sense to show button hints that are only available
      * on keyboards (like press M to mute), false if we're on a console. */
 
+#ifdef SDL_PLATFORM_ANDROID
+    if (TOUCH_enabled())
+    {
+        /* "Keyboard active" only means the prompts match the touch buttons */
+        return false;
+    }
+#endif
+
     if (BUTTONGLYPHS_keyboard_is_active())
     {
         /* The keyboard is active, so there HAS to be a keyboard available */
@@ -271,7 +280,7 @@ void BUTTONGLYPHS_update_layout(SDL_Gamepad *c)
 const char* BUTTONGLYPHS_get_wasd_text(void)
 {
     /* Returns the string to use in Welcome Aboard */
-    if (BUTTONGLYPHS_keyboard_is_active())
+    if (BUTTONGLYPHS_keyboard_is_active() && !TOUCH_enabled())
     {
         return loc::gettext("Press arrow keys or WASD to move");
     }

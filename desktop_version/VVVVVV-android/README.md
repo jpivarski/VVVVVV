@@ -24,5 +24,27 @@ How to Install and Play
 After building, go to `desktop_version/VVVVVV-android/app/build/outputs/apk/`, copy the
 APK of the appropriate architecture to your device, and install it.
 
-Touchscreen support is currently not implemented, so you will need to connect a keyboard
-or controller to your device in order to play the game.
+Touch Controls
+--------------
+
+The game is played in landscape, letterboxed, with on-screen buttons in the bars on
+either side (see `desktop_version/src/TouchControls.cpp`):
+
+```
++------+-----------------+------+
+| ESC  |                 |ENTER |
++--+---+   game screen   +------+
+|< | > |                 | FLIP |
++--+---+-----------------+------+
+```
+
+- `<` / `>`: move (also move between menu items)
+- FLIP: flip gravity (also select in menus, advance text)
+- ENTER: map/menu, and use teleporters/terminals/crewmates
+- ESC: pause/back. The Android back button or gesture also acts as ESC.
+
+The game saves automatically at every checkpoint and teleporter, and when the app is
+sent to the background. Keyboards and controllers still work too.
+
+To try the layout on desktop, run with `VVVVVV_TOUCH=1`; the left mouse button then
+acts as a finger.

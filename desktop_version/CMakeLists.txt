@@ -117,6 +117,7 @@ set(VVV_CXX_SRC
     src/TerminalScripts.cpp
     src/Textbox.cpp
     src/Tower.cpp
+    src/TouchControls.cpp
     src/UtilityClass.cpp
     src/WarpClass.cpp
     src/XMLUtils.cpp
